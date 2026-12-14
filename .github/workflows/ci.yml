@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Go test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify formatting
+        run: |
+          find . -name '*.go' -print0 | xargs -0 gofmt -w
+          git diff --exit-code
+
+      - name: Run tests
+        run: go test ./...
+
+      - name: Build binary
+        run: go build -trimpath -ldflags "-s -w" -o betor-search ./cmd/server
+
+  web-test:
+    name: Web frontend tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run web tests
+        working-directory: web
+        run: npm test
